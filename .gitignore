@@ -1,0 +1,5 @@
+*.out
+*.exe
+assembler
+simulator
+output.obj
