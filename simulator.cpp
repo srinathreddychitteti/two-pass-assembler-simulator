@@ -1,10 +1,18 @@
 #include "common.h"
 using namespace std;
 
-int main() {
-    ifstream fin("output.obj");
+// Guards against hand-edited or corrupt object files.
+bool validRegister(int r) { return r >= 0 && r < NUM_REGISTERS; }
+bool validAddress(int a) { return a >= 0 && a < MEMORY_SIZE; }
+
+int main(int argc, char* argv[]) {
+    const string objectPath = argc > 1 ? argv[1] : "output.obj";
+    // Stop runaway programs (e.g. an infinite JMP loop).
+    const long maxSteps = 1000000;
+
+    ifstream fin(objectPath);
     if (!fin) {
-        cerr << "Could not open output.obj\n";
+        cerr << "Could not open " << objectPath << "\n";
         return 1;
     }
 
@@ -16,12 +24,28 @@ int main() {
         program.push_back({opcode, op1, op2});
     }
 
-    int reg[8] = {0};
-    int memory[256] = {0};
+    int reg[NUM_REGISTERS] = {0};
+    int memory[MEMORY_SIZE] = {0};
     int pc = 0;
+    long steps = 0;
 
     while (pc >= 0 && pc < (int)program.size()) {
+        if (++steps > maxSteps) {
+            cerr << "Stopped after " << maxSteps << " steps: possible infinite loop.\n";
+            return 1;
+        }
         Instruction inst = program[pc];
+
+        const bool needsReg1 = inst.opcode != "JMP" && inst.opcode != "HLT";
+        const bool needsReg2 = inst.opcode == "ADD" || inst.opcode == "SUB";
+        const bool needsAddr = inst.opcode == "LOAD" || inst.opcode == "STORE";
+        if ((needsReg1 && !validRegister(inst.op1)) ||
+            (needsReg2 && !validRegister(inst.op2)) ||
+            (needsAddr && !validAddress(inst.op2))) {
+            cerr << "Invalid operand at PC=" << pc << ": " << inst.opcode << " "
+                 << inst.op1 << " " << inst.op2 << "\n";
+            return 1;
+        }
 
         cout << "PC=" << pc << " | " << inst.opcode
              << " " << inst.op1 << " " << inst.op2 << "\n";
@@ -55,7 +79,7 @@ int main() {
         }
 
         cout << "Registers: ";
-        for (int i = 0; i < 8; i++) cout << "R" << i << "=" << reg[i] << " ";
+        for (int i = 0; i < NUM_REGISTERS; i++) cout << "R" << i << "=" << reg[i] << " ";
         cout << "\n\n";
     }
 
