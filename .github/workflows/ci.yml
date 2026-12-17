@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make CXX=${{ matrix.compiler }} CXXFLAGS="-std=c++17 -Wall -Wextra -pedantic -Werror -O2"
+      - name: Test
+        run: make test
