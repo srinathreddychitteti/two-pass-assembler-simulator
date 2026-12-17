@@ -1,13 +1,18 @@
 #ifndef COMMON_H
 #define COMMON_H
 
-#include <iostream>
-#include <fstream>
-#include <sstream>
-#include <vector>
-#include <unordered_map>
-#include <string>
 #include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+// Machine limits shared by the assembler and the simulator.
+constexpr int NUM_REGISTERS = 8;
+constexpr int MEMORY_SIZE = 256;
 
 struct Instruction {
     std::string opcode;
@@ -32,9 +37,11 @@ inline std::vector<std::string> split(const std::string& s, char delim) {
     return result;
 }
 
+// Returns the register index for "R0".."R7", or -1 if the name is invalid.
 inline int regNumber(const std::string& reg) {
     if (reg.size() != 2 || reg[0] != 'R') return -1;
-    return reg[1] - '0';
+    int n = reg[1] - '0';
+    return (n >= 0 && n < NUM_REGISTERS) ? n : -1;
 }
 
 #endif
